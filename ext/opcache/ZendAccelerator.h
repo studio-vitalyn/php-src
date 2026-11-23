@@ -53,6 +53,7 @@
 #include "Optimizer/zend_optimizer.h"
 #include "zend_accelerator_hash.h"
 #include "zend_accelerator_debug.h"
+#include "zend_accelerator_dedup.h"
 
 #ifndef PHPAPI
 # ifdef ZEND_WIN32
@@ -154,6 +155,7 @@ typedef struct _zend_accel_directives {
 	bool      protect_memory;
 	bool      file_override_enabled;
 	bool      enable_cli;
+	bool      enable_dedup;
 	bool      validate_permission;
 #ifndef ZEND_WIN32
 	bool      validate_root;
@@ -261,6 +263,7 @@ typedef struct _zend_accel_shared_globals {
 	zend_ulong   hash_restarts;    /* number of restarts because of hash overflow */
 	zend_ulong   manual_restarts;  /* number of restarts scheduled by opcache_reset() */
 	zend_accel_hash hash;             /* hash table for cached scripts */
+	zend_accel_dedup_table *dedup;    /* shared opcode blocks, see zend_accelerator_dedup.h */
 
 	size_t map_ptr_last;
     size_t map_ptr_static_last;

@@ -167,6 +167,14 @@ PHP 8.7 UPGRADE NOTES
 ========================================
 
 - Opcache:
+  . Added opcache.enable_dedup (default 0, INI_SYSTEM). When enabled, the
+    opcodes and literals of identical functions are stored once in shared
+    memory, regardless of the file they belong to. This reduces memory
+    usage when many copies of the same code are served by one SAPI
+    instance (e.g. shared hosting). opcache_get_status() reports it in
+    the new "dedup" key. Not available with the JIT or the file cache.
+
+- Opcache:
   . opcache.max_accelerated_files now defaults to 16229 (previously 10000),
     accepts values up to 1048793 (previously 1000000), and logs a warning for
     values other than 223, 463, 983, 1979, 3907, 7963, 16229, 32531, 65407,

@@ -1677,6 +1677,13 @@ ldap.max_links = -1
 ; Determines if Zend OPCache is enabled for the CLI version of PHP
 ;opcache.enable_cli=0
 
+; Shares the opcodes of identical functions between cached scripts instead of
+; storing one copy per file path. Useful when many copies of the same code are
+; served by one PHP-FPM master. Ignored when the file cache is set or the JIT
+; is available (opcache.jit=off still allows enabling it at run time; use
+; opcache.jit=disable or opcache.jit_buffer_size=0).
+;opcache.enable_dedup=0
+
 ; The OPcache shared memory storage size.
 ;opcache.memory_consumption=128
 

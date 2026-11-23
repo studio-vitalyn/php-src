@@ -343,6 +343,7 @@ ZEND_INI_BEGIN()
 	STD_PHP_INI_ENTRY("opcache.opt_debug_level"       , "0"      , PHP_INI_SYSTEM, OnUpdateLong,             accel_directives.opt_debug_level,            zend_accel_globals, accel_globals)
 	STD_PHP_INI_BOOLEAN("opcache.enable_file_override"	, "0"   , PHP_INI_SYSTEM, OnUpdateBool,              accel_directives.file_override_enabled,     zend_accel_globals, accel_globals)
 	STD_PHP_INI_BOOLEAN("opcache.enable_cli"             , "0"   , PHP_INI_SYSTEM, OnUpdateBool,              accel_directives.enable_cli,                zend_accel_globals, accel_globals)
+	STD_PHP_INI_BOOLEAN("opcache.enable_dedup"           , "0"   , PHP_INI_SYSTEM, OnUpdateBool,              accel_directives.enable_dedup,              zend_accel_globals, accel_globals)
 	STD_PHP_INI_ENTRY("opcache.error_log"                , ""    , PHP_INI_SYSTEM, OnUpdateString,	         accel_directives.error_log,                 zend_accel_globals, accel_globals)
 	STD_PHP_INI_ENTRY("opcache.restrict_api"             , ""    , PHP_INI_SYSTEM, OnUpdateString,	         accel_directives.restrict_api,              zend_accel_globals, accel_globals)
 
@@ -749,6 +750,8 @@ ZEND_FUNCTION(opcache_get_status)
 		add_assoc_zval(return_value, "interned_strings_usage", &interned_strings_usage);
 	}
 
+	zend_accel_dedup_add_status(return_value);
+
 	/* Accelerator statistics */
 	array_init(&statistics);
 	add_assoc_long(&statistics, "num_cached_scripts", ZCSG(hash).num_direct_entries);
@@ -844,6 +847,7 @@ ZEND_FUNCTION(opcache_get_configuration)
 	array_init(&directives);
 	add_assoc_bool(&directives, "opcache.enable",              ZCG(enabled));
 	add_assoc_bool(&directives, "opcache.enable_cli",          ZCG(accel_directives).enable_cli);
+	add_assoc_bool(&directives, "opcache.enable_dedup",        ZCG(accel_directives).enable_dedup);
 	add_assoc_bool(&directives, "opcache.use_cwd",             ZCG(accel_directives).use_cwd);
 	add_assoc_bool(&directives, "opcache.validate_timestamps", ZCG(accel_directives).validate_timestamps);
 	add_assoc_bool(&directives, "opcache.validate_permission", ZCG(accel_directives).validate_permission);

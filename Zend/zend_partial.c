@@ -1035,6 +1035,19 @@ error:
 	goto clean;
 }
 
+/* Identifies the called function in the call-site cache. A closure's
+ * zend_function lives in the Closure object, which may be freed: use its
+ * opcodes, which zend_accel_compile_pfa() keeps alive. Other functions are
+ * identified by themselves, as distinct functions may share their opcodes
+ * (opcache.enable_dedup). */
+static zend_always_inline const void *zp_cache_key(const zend_function *function)
+{
+	if (function->type == ZEND_USER_FUNCTION && (function->common.fn_flags & ZEND_ACC_CLOSURE)) {
+		return function->op_array.opcodes;
+	}
+	return function;
+}
+
 /* Get the op_array of a PFA from caches or compile it */
 static const zend_op_array *zp_get_op_array(zval *this_ptr, zend_function *function,
 		uint32_t argc, zval *argv, zend_array *extra_named_params,
@@ -1043,9 +1056,7 @@ static const zend_op_array *zp_get_op_array(zval *this_ptr, zend_function *funct
 		const uint32_t *declaring_lineno_ptr, void **cache_slot,
 		zend_string *pfa_name, uint32_t flags, uint32_t const_args) {
 
-	if (EXPECTED(function->type == ZEND_INTERNAL_FUNCTION
-					? cache_slot[0] == function
-					: cache_slot[0] == function->op_array.opcodes)) {
+	if (EXPECTED(cache_slot[0] == zp_cache_key(function))) {
 		ZEND_ASSERT(!(function->common.fn_flags & ZEND_ACC_NEVER_CACHE));
 		return cache_slot[1];
 	}
@@ -1060,9 +1071,7 @@ static const zend_op_array *zp_get_op_array(zval *this_ptr, zend_function *funct
 	}
 
 	if (EXPECTED(op_array) && !(function->common.fn_flags & ZEND_ACC_NEVER_CACHE)) {
-		cache_slot[0] = function->type == ZEND_INTERNAL_FUNCTION
-			? (void*)function
-			: (void*)function->op_array.opcodes;
+		cache_slot[0] = (void *) zp_cache_key(function);
 		cache_slot[1] = (zend_op_array*)op_array;
 	}
 

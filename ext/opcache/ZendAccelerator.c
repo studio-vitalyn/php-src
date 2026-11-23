@@ -2981,6 +2981,7 @@ ZEND_RINIT_FUNCTION(zend_accelerator)
 				zend_map_ptr_reset();
 				zend_reset_cache_vars();
 				zend_accel_hash_clean(&ZCSG(hash));
+				zend_accel_dedup_reset();
 
 				if (ZCSG(interned_strings).saved_top) {
 					accel_interned_strings_restore_state();
@@ -3136,6 +3137,7 @@ static zend_result zend_accel_init_shm(void)
 	ZSMMG(app_shared_globals) = accel_shared_globals;
 
 	zend_accel_hash_init(&ZCSG(hash), ZCG(accel_directives).max_accelerated_files);
+	zend_accel_dedup_init_shm();
 
 	if (ZCG(accel_directives).interned_strings_buffer) {
 		uint32_t hash_size;

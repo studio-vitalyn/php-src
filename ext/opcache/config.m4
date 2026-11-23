@@ -327,6 +327,7 @@ PHP_NEW_EXTENSION([opcache], m4_normalize([
     zend_accelerator_api.c
     zend_accelerator_blacklist.c
     zend_accelerator_debug.c
+    zend_accelerator_dedup.c
     zend_accelerator_hash.c
     zend_accelerator_module.c
     zend_accelerator_util_funcs.c

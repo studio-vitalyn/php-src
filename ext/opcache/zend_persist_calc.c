@@ -262,10 +262,15 @@ static void zend_persist_op_array_calc_ex(zend_op_array *op_array)
 		}
 	}
 
+	bool dedup_shared = zend_accel_dedup_calc_op_array(op_array);
+
 	if (op_array->literals) {
 		zval *p = op_array->literals;
 		const zval *end = p + op_array->last_literal;
-		ADD_SIZE(sizeof(zval) * op_array->last_literal);
+		/* Literal values are persisted even when the zvals are shared */
+		if (!dedup_shared) {
+			ADD_SIZE(sizeof(zval) * op_array->last_literal);
+		}
 		while (p < end) {
 			zend_persist_zval_calc(p);
 			p++;
@@ -273,7 +278,9 @@ static void zend_persist_op_array_calc_ex(zend_op_array *op_array)
 	}
 
 	zend_shared_alloc_register_xlat_entry(op_array->opcodes, op_array->opcodes);
-	ADD_SIZE(sizeof(zend_op) * op_array->last);
+	if (!dedup_shared) {
+		ADD_SIZE(sizeof(zend_op) * op_array->last);
+	}
 
 	/* ZEND_ACC_PTR_OPS and ZEND_ACC_OVERRIDE use the same value */
 	if ((op_array->fn_flags & ZEND_ACC_PTR_OPS) && !op_array->function_name) {
@@ -644,6 +651,7 @@ uint32_t zend_accel_script_persist_calc(zend_persistent_script *new_persistent_s
 	new_persistent_script->size = 0;
 	new_persistent_script->corrupted = false;
 	ZCG(current_persistent_script) = new_persistent_script;
+	zend_accel_dedup_calc_begin(for_shm);
 
 	if (!for_shm) {
 		/* script is not going to be saved in SHM */
@@ -680,6 +688,8 @@ uint32_t zend_accel_script_persist_calc(zend_persistent_script *new_persistent_s
 	new_persistent_script->corrupted = false;
 
 	ZCG(current_persistent_script) = NULL;
+
+	zend_accel_dedup_calc_end();
 
 	return new_persistent_script->size;
 }

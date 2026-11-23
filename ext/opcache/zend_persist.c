@@ -580,7 +580,23 @@ static void zend_persist_op_array_ex(zend_op_array *op_array, zend_persistent_sc
 		GC_TYPE_INFO(op_array->static_variables) = GC_ARRAY | ((IS_ARRAY_IMMUTABLE|GC_NOT_COLLECTABLE) << GC_FLAGS_SHIFT);
 	}
 
-	if (op_array->literals) {
+	zend_accel_dedup_entry *dedup_entry = zend_accel_dedup_persist_find(op_array);
+
+	if (dedup_entry) {
+		zval *p = op_array->literals;
+		zval *end = p + op_array->last_literal;
+
+		/* Only the literal zvals and the opcodes are shared. The values are
+		 * persisted as usual, so that they are released, or shared with other
+		 * op_arrays of the script through the xlat table. */
+		while (p < end) {
+			zend_persist_zval(p);
+			p++;
+		}
+		zend_accel_dedup_share(op_array, dedup_entry);
+	}
+
+	if (op_array->literals && !dedup_entry) {
 		zval *p, *end;
 
 		orig_literals = op_array->literals;
@@ -597,7 +613,7 @@ static void zend_persist_op_array_ex(zend_op_array *op_array, zend_persistent_sc
 		}
 	}
 
-	{
+	if (!dedup_entry) {
 		zend_op *new_opcodes = zend_shared_memdup_put(op_array->opcodes, sizeof(zend_op) * op_array->last);
 		zend_op *opline = new_opcodes;
 		zend_op *end = new_opcodes + op_array->last;
@@ -690,6 +706,8 @@ static void zend_persist_op_array_ex(zend_op_array *op_array, zend_persistent_sc
 
 		efree(op_array->opcodes);
 		op_array->opcodes = new_opcodes;
+
+		zend_accel_dedup_register_op_array(op_array);
 	}
 
 	if (op_array->filename) {
@@ -1491,6 +1509,7 @@ zend_persistent_script *zend_accel_script_persist(zend_persistent_script *script
 	Bucket *p;
 
 	script->mem = ZCG(mem);
+	zend_accel_dedup_persist_begin(for_shm);
 
 	ZEND_ASSERT(((uintptr_t)ZCG(mem) & 0x7) == 0); /* should be 8 byte aligned */
 
@@ -1563,6 +1582,8 @@ zend_persistent_script *zend_accel_script_persist(zend_persistent_script *script
 
 	script->corrupted = false;
 	ZCG(current_persistent_script) = NULL;
+
+	zend_accel_dedup_persist_end();
 
 	return script;
 }
